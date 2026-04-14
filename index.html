@@ -1,0 +1,1785 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Abonent Murojaatlari Tizimi</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-primary: #0a0f1e;
+      --bg-secondary: #0f1729;
+      --bg-card: #141e35;
+      --bg-hover: #1a2540;
+      --accent-blue: #2563eb;
+      --accent-cyan: #06b6d4;
+      --accent-green: #10b981;
+      --accent-yellow: #f59e0b;
+      --accent-red: #ef4444;
+      --accent-purple: #8b5cf6;
+      --text-primary: #e2e8f0;
+      --text-secondary: #94a3b8;
+      --text-muted: #475569;
+      --border: #1e2d4d;
+      --border-light: #263354;
+      --shadow: 0 4px 24px rgba(0,0,0,0.4);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'IBM Plex Sans', sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ─── GRID BACKGROUND ─── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(37,99,235,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(37,99,235,0.04) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ─── SIDEBAR ─── */
+    .sidebar {
+      position: fixed;
+      left: 0; top: 0; bottom: 0;
+      width: 240px;
+      background: var(--bg-secondary);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      z-index: 100;
+      transition: transform 0.3s;
+    }
+
+    .logo {
+      padding: 20px 20px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .logo-icon {
+      width: 36px; height: 36px;
+      background: linear-gradient(135deg, var(--accent-blue), var(--accent-cyan));
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+      margin-bottom: 10px;
+    }
+    .logo-title {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-primary);
+      line-height: 1.3;
+    }
+    .logo-sub {
+      font-size: 10px;
+      color: var(--text-muted);
+      font-family: 'IBM Plex Mono', monospace;
+      margin-top: 2px;
+    }
+
+    .nav {
+      flex: 1;
+      padding: 12px 8px;
+      overflow-y: auto;
+    }
+    .nav-section {
+      margin-bottom: 20px;
+    }
+    .nav-label {
+      font-size: 9px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      padding: 0 12px 6px;
+    }
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 13px;
+      color: var(--text-secondary);
+      transition: all 0.15s;
+      border: 1px solid transparent;
+      margin-bottom: 2px;
+    }
+    .nav-item:hover { background: var(--bg-hover); color: var(--text-primary); }
+    .nav-item.active {
+      background: rgba(37,99,235,0.15);
+      color: #60a5fa;
+      border-color: rgba(37,99,235,0.3);
+    }
+    .nav-item .icon { font-size: 16px; width: 20px; text-align: center; }
+    .nav-badge {
+      margin-left: auto;
+      background: var(--accent-red);
+      color: white;
+      font-size: 10px;
+      font-weight: 600;
+      padding: 1px 6px;
+      border-radius: 10px;
+      font-family: 'IBM Plex Mono', monospace;
+    }
+
+    .sidebar-footer {
+      padding: 12px;
+      border-top: 1px solid var(--border);
+    }
+    .user-card {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px;
+      border-radius: 8px;
+      background: var(--bg-card);
+    }
+    .avatar {
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px; font-weight: 700;
+      color: white;
+    }
+    .user-info { flex: 1; min-width: 0; }
+    .user-name { font-size: 12px; font-weight: 600; color: var(--text-primary); }
+    .user-role { font-size: 10px; color: var(--text-muted); }
+
+    /* ─── MAIN ─── */
+    .main {
+      margin-left: 240px;
+      min-height: 100vh;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* ─── TOPBAR ─── */
+    .topbar {
+      position: sticky; top: 0;
+      background: rgba(10,15,30,0.9);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 28px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      z-index: 50;
+    }
+    .page-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+    .page-subtitle {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-family: 'IBM Plex Mono', monospace;
+    }
+    .topbar-actions { margin-left: auto; display: flex; gap: 10px; align-items: center; }
+
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 8px 16px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      border: none;
+      transition: all 0.15s;
+      font-family: 'IBM Plex Sans', sans-serif;
+    }
+    .btn-primary {
+      background: var(--accent-blue);
+      color: white;
+    }
+    .btn-primary:hover { background: #1d4ed8; transform: translateY(-1px); }
+    .btn-secondary {
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-light);
+    }
+    .btn-secondary:hover { background: var(--bg-hover); color: var(--text-primary); }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+
+    /* ─── CONTENT ─── */
+    .content {
+      padding: 24px 28px;
+    }
+
+    .page { display: none; }
+    .page.active { display: block; animation: fadeIn 0.2s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* ─── STATS GRID ─── */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .stat-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px 20px;
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.2s;
+    }
+    .stat-card:hover { border-color: var(--border-light); }
+    .stat-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+    }
+    .stat-card.blue::before { background: linear-gradient(90deg, var(--accent-blue), var(--accent-cyan)); }
+    .stat-card.green::before { background: linear-gradient(90deg, var(--accent-green), #34d399); }
+    .stat-card.yellow::before { background: linear-gradient(90deg, var(--accent-yellow), #fbbf24); }
+    .stat-card.red::before { background: linear-gradient(90deg, var(--accent-red), #f87171); }
+
+    .stat-icon {
+      font-size: 22px;
+      margin-bottom: 10px;
+    }
+    .stat-value {
+      font-size: 28px;
+      font-weight: 700;
+      font-family: 'IBM Plex Mono', monospace;
+      color: var(--text-primary);
+      line-height: 1;
+      margin-bottom: 4px;
+    }
+    .stat-label {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .stat-change {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      margin-top: 8px;
+      font-family: 'IBM Plex Mono', monospace;
+    }
+    .stat-change.up { color: var(--accent-green); }
+    .stat-change.down { color: var(--accent-red); }
+
+    /* ─── TABLE ─── */
+    .table-wrap {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .table-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .table-title { font-size: 14px; font-weight: 600; }
+    .table-count {
+      font-size: 11px;
+      color: var(--text-muted);
+      background: var(--bg-hover);
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-family: 'IBM Plex Mono', monospace;
+    }
+    .table-actions { margin-left: auto; display: flex; gap: 8px; }
+
+    .search-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 12px;
+      min-width: 220px;
+    }
+    .search-box input {
+      background: none;
+      border: none;
+      outline: none;
+      font-size: 12px;
+      color: var(--text-primary);
+      font-family: 'IBM Plex Sans', sans-serif;
+      width: 100%;
+    }
+    .search-box input::placeholder { color: var(--text-muted); }
+
+    .filter-select {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      outline: none;
+      cursor: pointer;
+      font-family: 'IBM Plex Sans', sans-serif;
+    }
+
+    table { width: 100%; border-collapse: collapse; }
+    thead th {
+      padding: 10px 16px;
+      text-align: left;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      background: rgba(0,0,0,0.2);
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    tbody tr {
+      border-bottom: 1px solid var(--border);
+      transition: background 0.1s;
+      cursor: pointer;
+    }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: var(--bg-hover); }
+    tbody td {
+      padding: 12px 16px;
+      font-size: 13px;
+      color: var(--text-secondary);
+      vertical-align: middle;
+    }
+    .ticket-id {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 12px;
+      color: var(--accent-cyan);
+    }
+    .ticket-subject {
+      color: var(--text-primary);
+      font-weight: 500;
+      max-width: 240px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .ticket-meta { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+    /* ─── BADGES ─── */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 9px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 500;
+      white-space: nowrap;
+      font-family: 'IBM Plex Mono', monospace;
+    }
+    .badge-dot { width: 5px; height: 5px; border-radius: 50%; }
+    .badge.new { background: rgba(37,99,235,0.15); color: #60a5fa; }
+    .badge.new .badge-dot { background: #60a5fa; }
+    .badge.open { background: rgba(245,158,11,0.15); color: #fbbf24; }
+    .badge.open .badge-dot { background: #fbbf24; animation: pulse 1.5s infinite; }
+    .badge.progress { background: rgba(139,92,246,0.15); color: #a78bfa; }
+    .badge.progress .badge-dot { background: #a78bfa; }
+    .badge.resolved { background: rgba(16,185,129,0.15); color: #34d399; }
+    .badge.resolved .badge-dot { background: #34d399; }
+    .badge.closed { background: rgba(71,85,105,0.15); color: #64748b; }
+    .badge.closed .badge-dot { background: #64748b; }
+
+    .priority-badge {
+      padding: 2px 8px;
+      border-radius: 3px;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      font-family: 'IBM Plex Mono', monospace;
+    }
+    .priority-low { background: rgba(16,185,129,0.12); color: #6ee7b7; }
+    .priority-medium { background: rgba(245,158,11,0.12); color: #fde68a; }
+    .priority-high { background: rgba(239,68,68,0.12); color: #fca5a5; }
+    .priority-critical {
+      background: rgba(239,68,68,0.2);
+      color: #f87171;
+      animation: glow 2s ease-in-out infinite alternate;
+    }
+    @keyframes glow {
+      from { box-shadow: 0 0 4px rgba(239,68,68,0.3); }
+      to { box-shadow: 0 0 10px rgba(239,68,68,0.6); }
+    }
+    @keyframes pulse {
+      0%,100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    /* ─── MODAL ─── */
+    .modal-overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.75);
+      backdrop-filter: blur(4px);
+      z-index: 200;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-overlay.open { display: flex; animation: fadeIn 0.2s ease; }
+    .modal {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-light);
+      border-radius: 12px;
+      width: 620px;
+      max-width: 95vw;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+    }
+    .modal-head {
+      padding: 20px 24px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 12px;
+    }
+    .modal-title { font-size: 15px; font-weight: 700; }
+    .modal-close {
+      margin-left: auto;
+      background: none; border: none;
+      color: var(--text-muted);
+      cursor: pointer; font-size: 20px;
+      line-height: 1;
+      transition: color 0.15s;
+    }
+    .modal-close:hover { color: var(--text-primary); }
+    .modal-body { padding: 20px 24px; }
+    .modal-foot {
+      padding: 16px 24px;
+      border-top: 1px solid var(--border);
+      display: flex; justify-content: flex-end; gap: 10px;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    .form-group {
+      display: flex; flex-direction: column; gap: 6px;
+      margin-bottom: 16px;
+    }
+    .form-group:last-child { margin-bottom: 0; }
+    .form-label {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+    .form-label span { color: var(--accent-red); }
+    .form-control {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 9px 12px;
+      font-size: 13px;
+      color: var(--text-primary);
+      outline: none;
+      transition: border-color 0.15s;
+      font-family: 'IBM Plex Sans', sans-serif;
+      width: 100%;
+    }
+    .form-control:focus { border-color: var(--accent-blue); }
+    .form-control option { background: var(--bg-card); }
+    textarea.form-control { resize: vertical; min-height: 90px; }
+
+    /* ─── TICKET DETAIL ─── */
+    .detail-grid {
+      display: grid;
+      grid-template-columns: 1fr 300px;
+      gap: 20px;
+    }
+    .detail-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .detail-card-head {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .detail-card-body { padding: 18px; }
+
+    .timeline { list-style: none; position: relative; }
+    .timeline::before {
+      content: '';
+      position: absolute;
+      left: 14px; top: 8px; bottom: 8px;
+      width: 1px;
+      background: var(--border);
+    }
+    .timeline-item {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 20px;
+      position: relative;
+    }
+    .timeline-dot {
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px;
+      flex-shrink: 0;
+      z-index: 1;
+    }
+    .dot-blue { background: rgba(37,99,235,0.2); color: #60a5fa; border: 1px solid rgba(37,99,235,0.4); }
+    .dot-green { background: rgba(16,185,129,0.2); color: #34d399; border: 1px solid rgba(16,185,129,0.4); }
+    .dot-yellow { background: rgba(245,158,11,0.2); color: #fbbf24; border: 1px solid rgba(245,158,11,0.4); }
+    .dot-gray { background: rgba(71,85,105,0.2); color: #64748b; border: 1px solid rgba(71,85,105,0.4); }
+    .timeline-content {}
+    .timeline-text { font-size: 13px; color: var(--text-primary); margin-bottom: 2px; }
+    .timeline-time { font-size: 11px; color: var(--text-muted); font-family: 'IBM Plex Mono', monospace; }
+
+    .info-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+    }
+    .info-row:last-child { border-bottom: none; }
+    .info-key { color: var(--text-muted); }
+    .info-val { color: var(--text-primary); font-weight: 500; }
+
+    .comment-box {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      margin-top: 16px;
+    }
+    .comment-textarea {
+      width: 100%;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px 12px;
+      color: var(--text-primary);
+      font-size: 13px;
+      font-family: 'IBM Plex Sans', sans-serif;
+      resize: none;
+      height: 80px;
+      outline: none;
+      margin-bottom: 10px;
+    }
+    .comment-textarea:focus { border-color: var(--accent-blue); }
+
+    /* ─── TOAST ─── */
+    .toast-wrap {
+      position: fixed;
+      bottom: 24px; right: 24px;
+      z-index: 999;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .toast {
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: 8px;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      min-width: 260px;
+      box-shadow: var(--shadow);
+      animation: slideIn 0.3s ease;
+    }
+    .toast.success { border-left: 3px solid var(--accent-green); }
+    .toast.info { border-left: 3px solid var(--accent-blue); }
+    .toast.error { border-left: 3px solid var(--accent-red); }
+    @keyframes slideIn {
+      from { transform: translateX(30px); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+
+    /* ─── CHART PLACEHOLDER ─── */
+    .chart-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .chart-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+    }
+    .chart-label { font-size: 13px; font-weight: 600; margin-bottom: 16px; }
+    .chart-bar-wrap { display: flex; flex-direction: column; gap: 10px; }
+    .chart-bar-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+    }
+    .chart-bar-name { width: 110px; color: var(--text-secondary); }
+    .chart-bar-track {
+      flex: 1;
+      background: var(--bg-secondary);
+      border-radius: 3px;
+      height: 8px;
+      overflow: hidden;
+    }
+    .chart-bar-fill {
+      height: 100%;
+      border-radius: 3px;
+      transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .chart-bar-num { width: 36px; text-align: right; color: var(--text-muted); font-family: 'IBM Plex Mono', monospace; }
+
+    .donut-container {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+    .donut-svg { flex-shrink: 0; }
+    .donut-legend { display: flex; flex-direction: column; gap: 8px; }
+    .donut-legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+    .donut-legend-dot { width: 8px; height: 8px; border-radius: 50%; }
+
+    /* ─── REPORTS ─── */
+    .report-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+      text-align: center;
+    }
+    .kpi-value {
+      font-size: 32px;
+      font-weight: 700;
+      font-family: 'IBM Plex Mono', monospace;
+      background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .kpi-label { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+
+    /* ─── EMPTY STATE ─── */
+    .empty-state {
+      padding: 60px 20px;
+      text-align: center;
+    }
+    .empty-icon { font-size: 48px; margin-bottom: 16px; opacity: 0.4; }
+    .empty-title { font-size: 16px; font-weight: 600; color: var(--text-secondary); margin-bottom: 6px; }
+    .empty-desc { font-size: 13px; color: var(--text-muted); }
+
+    /* ─── BREADCRUMB ─── */
+    .breadcrumb {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 20px;
+    }
+    .breadcrumb a { color: var(--accent-blue); cursor: pointer; }
+    .breadcrumb a:hover { text-decoration: underline; }
+
+    /* ─── SCROLLBAR ─── */
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border-light); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+    /* ─── LOGIN PAGE ─── */
+    .login-page {
+      position: fixed;
+      inset: 0;
+      background: var(--bg-primary);
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .login-container {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .login-card {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-light);
+      border-radius: 16px;
+      padding: 40px;
+      width: 420px;
+      max-width: 90vw;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+      position: relative;
+      z-index: 2;
+      animation: loginSlide 0.5s ease;
+    }
+    @keyframes loginSlide {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .login-logo {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+    .login-title {
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 6px;
+      letter-spacing: -0.02em;
+    }
+    .login-subtitle {
+      font-size: 13px;
+      color: var(--text-muted);
+      font-family: 'IBM Plex Mono', monospace;
+    }
+    .login-error {
+      background: rgba(239,68,68,0.15);
+      border: 1px solid rgba(239,68,68,0.3);
+      border-radius: 6px;
+      padding: 10px 14px;
+      margin-top: 16px;
+      font-size: 13px;
+      color: #fca5a5;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .login-bg {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+    }
+    .login-bg-pattern {
+      position: absolute;
+      inset: -50%;
+      background-image:
+        linear-gradient(rgba(37,99,235,0.05) 2px, transparent 2px),
+        linear-gradient(90deg, rgba(37,99,235,0.05) 2px, transparent 2px);
+      background-size: 60px 60px;
+      animation: bgMove 30s linear infinite;
+    }
+    @keyframes bgMove {
+      from { transform: translate(0, 0); }
+      to { transform: translate(60px, 60px); }
+    }
+    .login-footer {
+      margin-top: 24px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* ─── RESPONSIVE ─── */
+    @media (max-width: 900px) {
+      .sidebar { transform: translateX(-100%); }
+      .sidebar.open { transform: translateX(0); }
+      .main { margin-left: 0; }
+      .stats-grid { grid-template-columns: repeat(2,1fr); }
+      .chart-grid { grid-template-columns: 1fr; }
+      .detail-grid { grid-template-columns: 1fr; }
+    }
+
+    /* live indicator */
+    .live-dot {
+      display: inline-block;
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--accent-green);
+      animation: pulse 1.5s infinite;
+      margin-right: 5px;
+    }
+  </style>
+</head>
+<body>
+
+<!-- ══════════════ LOGIN PAGE ══════════════ -->
+<div id="login-page" class="login-page">
+  <div class="login-container">
+    <div class="login-card">
+      <div class="login-logo">
+        <div class="logo-icon" style="width:56px;height:56px;font-size:28px;margin:0 auto 16px;">📡</div>
+        <div class="login-title">AMT Tizimi</div>
+        <div class="login-subtitle">Abonent Murojaatlari Boshqaruvi</div>
+      </div>
+      <form id="login-form" onsubmit="return handleLogin(event)">
+        <div class="form-group">
+          <label class="form-label">👤 Foydalanuvchi nomi</label>
+          <input class="form-control" type="text" id="login-username" placeholder="Login kiriting..." autocomplete="username" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label">🔒 Parol</label>
+          <input class="form-control" type="password" id="login-password" placeholder="Parol kiriting..." autocomplete="current-password" required />
+        </div>
+        <div class="form-group" style="margin-bottom:8px;">
+          <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-secondary);cursor:pointer;">
+            <input type="checkbox" id="remember-me" style="cursor:pointer;" />
+            <span>Meni eslab qol</span>
+          </label>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;padding:10px;">
+          🔓 Kirish
+        </button>
+      </form>
+      <div id="login-error" class="login-error" style="display:none;"></div>
+      <div class="login-footer">
+        <div style="font-size:11px;color:var(--text-muted);text-align:center;margin-top:20px;">
+          Test uchun: <strong style="color:var(--accent-cyan)">admin</strong> / <strong style="color:var(--accent-cyan)">admin</strong>
+        </div>
+      </div>
+    </div>
+    <div class="login-bg">
+      <div class="login-bg-pattern"></div>
+    </div>
+  </div>
+</div>
+
+<!-- SIDEBAR -->
+<nav class="sidebar" id="sidebar" style="display:none;">
+  <div class="logo">
+    <div class="logo-icon">📡</div>
+    <div class="logo-title">AMT Tizimi</div>
+    <div class="logo-sub">v2.4.1 · <span class="live-dot"></span>online</div>
+  </div>
+  <div class="nav">
+    <div class="nav-section">
+      <div class="nav-label">Asosiy</div>
+      <div class="nav-item active" onclick="navigate('dashboard')">
+        <span class="icon">📊</span> Bosh sahifa
+      </div>
+      <div class="nav-item" onclick="navigate('tickets')">
+        <span class="icon">🎫</span> Murojaatlar
+        <span class="nav-badge" id="new-badge">7</span>
+      </div>
+      <div class="nav-item" onclick="navigate('create')">
+        <span class="icon">➕</span> Yangi murojaat
+      </div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Boshqaruv</div>
+      <div class="nav-item" onclick="navigate('clients')">
+        <span class="icon">👤</span> Abonentlar
+      </div>
+      <div class="nav-item" onclick="navigate('staff')">
+        <span class="icon">👥</span> Xodimlar
+      </div>
+      <div class="nav-item" onclick="navigate('reports')">
+        <span class="icon">📈</span> Hisobotlar
+      </div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Tizim</div>
+      <div class="nav-item" onclick="navigate('settings')">
+        <span class="icon">⚙️</span> Sozlamalar
+      </div>
+    </div>
+  </div>
+  <div class="sidebar-footer">
+    <div class="user-card">
+      <div class="avatar">AJ</div>
+      <div class="user-info">
+        <div class="user-name">Alisher Jo'rayev</div>
+        <div class="user-role">Super Admin</div>
+      </div>
+      <span style="cursor:pointer;color:var(--text-muted);font-size:16px;" onclick="logout()" title="Chiqish">↪</span>
+    </div>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<div class="main" style="display:none;">
+  <div class="topbar">
+    <div>
+      <div class="page-title" id="topbar-title">Bosh sahifa</div>
+      <div class="page-subtitle" id="topbar-sub">Umumiy ko'rinish</div>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn btn-secondary btn-sm" onclick="refreshData()">🔄 Yangilash</button>
+      <button class="btn btn-primary btn-sm" onclick="navigate('create')">+ Murojaat</button>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- ══════════════ DASHBOARD ══════════════ -->
+    <div class="page active" id="page-dashboard">
+      <div class="stats-grid">
+        <div class="stat-card blue">
+          <div class="stat-icon">🎫</div>
+          <div class="stat-value" id="stat-total">247</div>
+          <div class="stat-label">Jami murojaatlar</div>
+          <div class="stat-change up">▲ 12% bu hafta</div>
+        </div>
+        <div class="stat-card yellow">
+          <div class="stat-icon">🔄</div>
+          <div class="stat-value" id="stat-open">38</div>
+          <div class="stat-label">Ochiq murojaatlar</div>
+          <div class="stat-change down">▼ 5 kechagi kun</div>
+        </div>
+        <div class="stat-card green">
+          <div class="stat-icon">✅</div>
+          <div class="stat-value" id="stat-resolved">189</div>
+          <div class="stat-label">Hal etilgan</div>
+          <div class="stat-change up">▲ 94% samaradorlik</div>
+        </div>
+        <div class="stat-card red">
+          <div class="stat-icon">🚨</div>
+          <div class="stat-value" id="stat-critical">4</div>
+          <div class="stat-label">Kritik murojaatlar</div>
+          <div class="stat-change down">▼ Shoshilinch</div>
+        </div>
+      </div>
+
+      <div class="chart-grid">
+        <div class="chart-card">
+          <div class="chart-label">📊 Toifa bo'yicha taqsimot</div>
+          <div class="chart-bar-wrap" id="category-chart"></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-label">🔵 Holat statistikasi</div>
+          <div class="donut-container">
+            <svg class="donut-svg" width="120" height="120" viewBox="0 0 120 120" id="donut-svg">
+            </svg>
+            <div class="donut-legend" id="donut-legend"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <div class="table-header">
+          <div class="table-title">🕐 So'nggi murojaatlar</div>
+          <div class="table-count" id="recent-count">5 ta</div>
+          <div class="table-actions">
+            <button class="btn btn-secondary btn-sm" onclick="navigate('tickets')">Barchasini ko'rish →</button>
+          </div>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>#ID</th>
+              <th>Mavzu</th>
+              <th>Abonent</th>
+              <th>Ustuvorlik</th>
+              <th>Holat</th>
+              <th>Sana</th>
+            </tr>
+          </thead>
+          <tbody id="recent-tickets-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ══════════════ TICKETS ══════════════ -->
+    <div class="page" id="page-tickets">
+      <div class="table-wrap">
+        <div class="table-header">
+          <div class="table-title">🎫 Barcha murojaatlar</div>
+          <div class="table-count" id="tickets-count">0 ta</div>
+          <div class="table-actions" style="gap:8px;flex-wrap:wrap;">
+            <div class="search-box">
+              <span style="color:var(--text-muted)">🔍</span>
+              <input type="text" id="search-input" placeholder="ID, mavzu, abonent..." oninput="filterTickets()" />
+            </div>
+            <select class="filter-select" id="filter-status" onchange="filterTickets()">
+              <option value="">Barcha holatlar</option>
+              <option value="new">Yangi</option>
+              <option value="open">Ochiq</option>
+              <option value="progress">Jarayonda</option>
+              <option value="resolved">Hal etilgan</option>
+              <option value="closed">Yopilgan</option>
+            </select>
+            <select class="filter-select" id="filter-priority" onchange="filterTickets()">
+              <option value="">Barcha ustuvorlik</option>
+              <option value="critical">Kritik</option>
+              <option value="high">Yuqori</option>
+              <option value="medium">O'rta</option>
+              <option value="low">Past</option>
+            </select>
+            <button class="btn btn-primary btn-sm" onclick="navigate('create')">+ Yangi</button>
+          </div>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>#ID</th>
+              <th>Mavzu / Toifa</th>
+              <th>Abonent</th>
+              <th>Mas'ul</th>
+              <th>Ustuvorlik</th>
+              <th>Holat</th>
+              <th>Murojaat sanasi</th>
+              <th>Amal</th>
+            </tr>
+          </thead>
+          <tbody id="tickets-body"></tbody>
+        </table>
+        <div id="empty-tickets" class="empty-state" style="display:none;">
+          <div class="empty-icon">🔍</div>
+          <div class="empty-title">Murojaatlar topilmadi</div>
+          <div class="empty-desc">Filtr shartlarini o'zgartirib ko'ring</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════ CREATE TICKET ══════════════ -->
+    <div class="page" id="page-create">
+      <div style="max-width:680px;">
+        <div class="table-wrap" style="border-radius:10px;">
+          <div class="table-header">
+            <div class="table-title">➕ Yangi murojaat yaratish</div>
+          </div>
+          <div style="padding:24px;">
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">Abonent raqami <span>*</span></label>
+                <input class="form-control" type="text" id="f-phone" placeholder="+998 90 123 45 67" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Abonent ismi <span>*</span></label>
+                <input class="form-control" type="text" id="f-name" placeholder="To'liq ism" />
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Murojaat mavzusi <span>*</span></label>
+              <input class="form-control" type="text" id="f-subject" placeholder="Muammo qisqacha tavsifi..." />
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">Toifa <span>*</span></label>
+                <select class="form-control" id="f-category">
+                  <option value="">Tanlang...</option>
+                  <option value="Texnik nosozlik">Texnik nosozlik</option>
+                  <option value="Internet ulanish">Internet ulanish</option>
+                  <option value="Hisob-kitob">Hisob-kitob</option>
+                  <option value="Ariza/So'rov">Ariza/So'rov</option>
+                  <option value="Shikoyat">Shikoyat</option>
+                  <option value="Boshqa">Boshqa</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Ustuvorlik <span>*</span></label>
+                <select class="form-control" id="f-priority">
+                  <option value="low">Past</option>
+                  <option value="medium" selected>O'rta</option>
+                  <option value="high">Yuqori</option>
+                  <option value="critical">Kritik</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">Kanal</label>
+                <select class="form-control" id="f-channel">
+                  <option value="Telefon">📞 Telefon</option>
+                  <option value="Email">✉️ Email</option>
+                  <option value="Onlayn chat">💬 Onlayn chat</option>
+                  <option value="Ilova">📱 Ilova</option>
+                  <option value="Shaxsan">🏢 Shaxsan</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Mas'ul xodim</label>
+                <select class="form-control" id="f-assignee">
+                  <option value="Tayinlanmagan">Tayinlanmagan</option>
+                  <option value="Sardor Yusupov">Sardor Yusupov</option>
+                  <option value="Malika Rahimova">Malika Rahimova</option>
+                  <option value="Jasur Nazarov">Jasur Nazarov</option>
+                  <option value="Nilufar Toshmatova">Nilufar Toshmatova</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Murojaat tavsifi <span>*</span></label>
+              <textarea class="form-control" id="f-description" placeholder="Muammo batafsil tavsifi, nima sodir bo'ldi, qachon boshlandi..."></textarea>
+            </div>
+            <div style="display:flex;gap:12px;justify-content:flex-end;padding-top:8px;">
+              <button class="btn btn-secondary" onclick="navigate('tickets')">Bekor qilish</button>
+              <button class="btn btn-primary" onclick="createTicket()">✅ Murojaat yaratish</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════ CLIENTS ══════════════ -->
+    <div class="page" id="page-clients">
+      <div class="table-wrap">
+        <div class="table-header">
+          <div class="table-title">👤 Abonentlar ro'yxati</div>
+          <div class="table-count" id="clients-count">0 ta</div>
+          <div class="table-actions">
+            <div class="search-box">
+              <span style="color:var(--text-muted)">🔍</span>
+              <input type="text" placeholder="Qidirish..." oninput="filterClients(this.value)" />
+            </div>
+          </div>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Ism Familiya</th>
+              <th>Telefon</th>
+              <th>Email</th>
+              <th>Xizmat turi</th>
+              <th>Murojaatlar</th>
+              <th>Holat</th>
+            </tr>
+          </thead>
+          <tbody id="clients-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ══════════════ STAFF ══════════════ -->
+    <div class="page" id="page-staff">
+      <div class="table-wrap">
+        <div class="table-header">
+          <div class="table-title">👥 Xodimlar</div>
+          <div class="table-count">4 ta</div>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Xodim</th>
+              <th>Lavozim</th>
+              <th>Ochiq</th>
+              <th>Bajarilgan</th>
+              <th>Samaradorlik</th>
+              <th>Holat</th>
+            </tr>
+          </thead>
+          <tbody id="staff-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ══════════════ REPORTS ══════════════ -->
+    <div class="page" id="page-reports">
+      <div class="report-kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-value">4.2</div>
+          <div class="kpi-label">⭐ O'rtacha reyting</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-value">3.8h</div>
+          <div class="kpi-label">⏱️ O'rtacha javob vaqti</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-value">94%</div>
+          <div class="kpi-label">✅ Muvaffaqiyat darajasi</div>
+        </div>
+      </div>
+      <div class="chart-grid">
+        <div class="chart-card">
+          <div class="chart-label">📅 Oylik murojaat dinamikasi</div>
+          <div id="monthly-chart" class="chart-bar-wrap"></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-label">👤 Xodim samaradorligi</div>
+          <div id="staff-chart" class="chart-bar-wrap"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════ SETTINGS ══════════════ -->
+    <div class="page" id="page-settings">
+      <div style="max-width:580px;">
+        <div class="table-wrap" style="margin-bottom:16px;">
+          <div class="table-header"><div class="table-title">⚙️ Tizim sozlamalari</div></div>
+          <div style="padding:20px;">
+            <div class="form-group">
+              <label class="form-label">Tashkilot nomi</label>
+              <input class="form-control" type="text" value="UZTEL Aloqa Kompaniyasi" />
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">Javob muddati (soat)</label>
+                <input class="form-control" type="number" value="4" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Hal etish muddati (soat)</label>
+                <input class="form-control" type="number" value="24" />
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Bildirishnoma email</label>
+              <input class="form-control" type="email" value="support@uztel.uz" />
+            </div>
+            <div style="text-align:right;margin-top:4px;">
+              <button class="btn btn-primary" onclick="showToast('Sozlamalar saqlandi ✅', 'success')">Saqlash</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══ TICKET DETAIL MODAL ══ -->
+<div class="modal-overlay" id="modal-detail">
+  <div class="modal" style="width:780px;">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title" id="modal-title">Murojaat tafsiloti</div>
+        <div style="font-size:11px;color:var(--text-muted);font-family:'IBM Plex Mono',monospace;margin-top:2px;" id="modal-id"></div>
+      </div>
+      <button class="modal-close" onclick="closeModal('modal-detail')">×</button>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+  </div>
+</div>
+
+<!-- ══ TOAST ══ -->
+<div class="toast-wrap" id="toast-wrap"></div>
+
+<script>
+// ═══════════════════════════════════════════════
+//  LOGIN HANDLING
+// ═══════════════════════════════════════════════
+let isLoggedIn = false;
+
+function handleLogin(e) {
+  e.preventDefault();
+  const username = document.getElementById('login-username').value.trim();
+  const password = document.getElementById('login-password').value.trim();
+  const errorEl = document.getElementById('login-error');
+
+  if (username === 'admin' && password === 'admin') {
+    isLoggedIn = true;
+    document.getElementById('login-page').style.display = 'none';
+    document.getElementById('sidebar').style.display = 'flex';
+    document.querySelector('.main').style.display = 'block';
+    setTimeout(() => {
+      showToast('Xush kelibsiz, Admin! 👋', 'success');
+      renderDashboard();
+    }, 100);
+  } else {
+    errorEl.style.display = 'flex';
+    errorEl.innerHTML = '❌ Login yoki parol noto\'g\'ri!';
+    setTimeout(() => { errorEl.style.display = 'none'; }, 3000);
+  }
+  return false;
+}
+
+function logout() {
+  if (confirm('Tizimdan chiqmoqchimisiz?')) {
+    isLoggedIn = false;
+    document.getElementById('login-page').style.display = 'flex';
+    document.getElementById('sidebar').style.display = 'none';
+    document.querySelector('.main').style.display = 'none';
+    document.getElementById('login-username').value = '';
+    document.getElementById('login-password').value = '';
+    showToast('Tizimdan chiqdingiz 👋', 'info');
+  }
+}
+
+// ═══════════════════════════════════════════════
+//  DATA STORE
+// ═══════════════════════════════════════════════
+let nextId = 248;
+
+const statusMap = {
+  new: 'Yangi', open: 'Ochiq', progress: 'Jarayonda',
+  resolved: 'Hal etilgan', closed: 'Yopilgan'
+};
+const priorityMap = {
+  low: 'Past', medium: "O'rta", high: 'Yuqori', critical: 'Kritik'
+};
+
+let tickets = [
+  { id:'#TKT-001', subject:'Internet ulanishi ishlamayapti', category:'Internet ulanish', client:'Bahrom Toshev', phone:'+998 91 234 56 78', assignee:'Sardor Yusupov', priority:'critical', status:'open', channel:'Telefon', date:'2026-02-17 09:12', desc:'Kecha kechqurundan beri internet umuman ishlamayapdi. Modem yashil chiroq bermoqda, lekin sahifalar yuklanmayapti.', comments:[] },
+  { id:'#TKT-002', subject:"Hisob-kitobda xato summa yechilgan", category:'Hisob-kitob', client:'Zulfiya Karimova', phone:'+998 93 456 78 90', assignee:'Malika Rahimova', priority:'high', status:'progress', channel:'Email', date:'2026-02-17 10:45', desc:'2026-yil fevral oyida hisobimdan noto\'g\'ri summa yechilgan. 50,000 so\'m o\'rniga 150,000 so\'m yechildi.', comments:[] },
+  { id:'#TKT-003', subject:'TV kanallar ko\'rinmayapti', category:'Texnik nosozlik', client:'Mansur Ergashev', phone:'+998 90 567 89 01', assignee:'Jasur Nazarov', priority:'medium', status:'new', channel:'Onlayn chat', date:'2026-02-17 11:20', desc:'Bugundan boshlab Sport va News kanallari ko\'rinmay qoldi.', comments:[] },
+  { id:'#TKT-004', subject:'Tarif o\'zgartirishni so\'rayman', category:'Ariza/So\'rov', client:'Dilnoza Umarova', phone:'+998 94 678 90 12', assignee:'Nilufar Toshmatova', priority:'low', status:'resolved', channel:'Ilova', date:'2026-02-16 14:30', desc:'Mavjud 30 Mbit/s tarifdan 100 Mbit/s tarifga o\'tkazib qo\'yishingizni so\'rayman.', comments:[] },
+  { id:'#TKT-005', subject:'Ulanish nuqtasini ko\'chirish', category:'Ariza/So\'rov', client:'Sanjar Qodirov', phone:'+998 95 789 01 23', assignee:'Sardor Yusupov', priority:'medium', status:'progress', channel:'Shaxsan', date:'2026-02-16 16:00', desc:'Yangi uyga ko\'chib o\'tdim, ulanish nuqtasini ko\'chirishingizni so\'rayman.', comments:[] },
+  { id:'#TKT-006', subject:"Parol unutilgan", category:'Boshqa', client:'Mohira Hasanova', phone:'+998 97 890 12 34', assignee:'Malika Rahimova', priority:'low', status:'closed', channel:'Email', date:'2026-02-15 09:00', desc:'Shaxsiy kabinetga kirish parolini unutib qo\'ydim.', comments:[] },
+  { id:'#TKT-007', subject:"Tezlik pasayib ketdi", category:'Internet ulanish', client:'Firdavs Nazarov', phone:'+998 99 012 34 56', assignee:'Tayinlanmagan', priority:'high', status:'new', channel:'Telefon', date:'2026-02-17 12:05', desc:'Odatda 50 Mbit/s bo\'lardi, hozir 2-3 Mbit/s kelmoqda.', comments:[] },
+  { id:'#TKT-008', subject:"Router almashtirish so'rovi", category:'Texnik nosozlik', client:'Sarvinoz Mamatova', phone:'+998 91 123 45 67', assignee:'Jasur Nazarov', priority:'medium', status:'new', channel:'Ilova', date:'2026-02-17 13:30', desc:'Router 3 yildan ko\'proq ishlatilmoqda, yangilash kerak.', comments:[] },
+];
+
+let clients = [
+  { id:'C-001', name:'Bahrom Toshev', phone:'+998 91 234 56 78', email:'btoshev@mail.uz', service:'Fiber 100Mb', tickets:3, active:true },
+  { id:'C-002', name:'Zulfiya Karimova', phone:'+998 93 456 78 90', email:'zkarimova@gmail.com', service:'Fiber 50Mb', tickets:1, active:true },
+  { id:'C-003', name:'Mansur Ergashev', phone:'+998 90 567 89 01', email:'mergashev@mail.ru', service:'TV+Internet', tickets:2, active:true },
+  { id:'C-004', name:'Dilnoza Umarova', phone:'+998 94 678 90 12', email:'dumarova@gmail.com', service:'Fiber 30Mb', tickets:4, active:true },
+  { id:'C-005', name:'Sanjar Qodirov', phone:'+998 95 789 01 23', email:'sqodirov@mail.uz', service:'Fiber 50Mb', tickets:1, active:false },
+  { id:'C-006', name:'Mohira Hasanova', phone:'+998 97 890 12 34', email:'mhasanova@mail.uz', service:'Fiber 100Mb', tickets:2, active:true },
+];
+
+const staff = [
+  { name:'Sardor Yusupov', role:'Texnik xodim', open:5, done:47, eff:92 },
+  { name:'Malika Rahimova', role:'Operator', open:3, done:38, eff:88 },
+  { name:'Jasur Nazarov', role:'Texnik xodim', open:7, done:52, eff:95 },
+  { name:'Nilufar Toshmatova', role:'Operator', open:2, done:29, eff:90 },
+];
+
+// ═══════════════════════════════════════════════
+//  NAVIGATION
+// ═══════════════════════════════════════════════
+const pageTitles = {
+  dashboard: ['Bosh sahifa','Umumiy ko\'rinish'],
+  tickets: ['Murojaatlar','Barcha murojaatlar ro\'yxati'],
+  create: ['Yangi murojaat','Murojaat yaratish formasi'],
+  clients: ['Abonentlar','Abonentlar ma\'lumotlari'],
+  staff: ['Xodimlar','Xodimlar ro\'yxati va samaradorlik'],
+  reports: ['Hisobotlar','Statistika va tahlil'],
+  settings: ['Sozlamalar','Tizim konfiguratsiyasi'],
+};
+
+function navigate(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+
+  const el = document.getElementById('page-' + page);
+  if (el) el.classList.add('active');
+
+  document.querySelectorAll('.nav-item').forEach(n => {
+    if (n.getAttribute('onclick')?.includes(`'${page}'`)) n.classList.add('active');
+  });
+
+  const info = pageTitles[page] || [page, ''];
+  document.getElementById('topbar-title').textContent = info[0];
+  document.getElementById('topbar-sub').textContent = info[1];
+
+  if (page === 'dashboard') renderDashboard();
+  if (page === 'tickets') renderTickets();
+  if (page === 'clients') renderClients();
+  if (page === 'staff') renderStaff();
+  if (page === 'reports') renderReports();
+  if (page === 'create') clearForm();
+}
+
+// ═══════════════════════════════════════════════
+//  RENDER HELPERS
+// ═══════════════════════════════════════════════
+function statusBadge(s) {
+  const labels = { new:'Yangi', open:'Ochiq', progress:'Jarayonda', resolved:'Hal etilgan', closed:'Yopilgan' };
+  return `<span class="badge ${s}"><span class="badge-dot"></span>${labels[s]||s}</span>`;
+}
+function priorityBadge(p) {
+  const labels = { low:'Past', medium:"O'rta", high:'Yuqori', critical:'Kritik' };
+  return `<span class="priority-badge priority-${p}">${labels[p]||p}</span>`;
+}
+function fmtDate(d) {
+  return d;
+}
+
+// ═══════════════════════════════════════════════
+//  DASHBOARD
+// ═══════════════════════════════════════════════
+function renderDashboard() {
+  const openCount = tickets.filter(t => ['new','open','progress'].includes(t.status)).length;
+  const resolved = tickets.filter(t => t.status === 'resolved').length;
+  const critical = tickets.filter(t => t.priority === 'critical' && t.status !== 'closed').length;
+  const newCount = tickets.filter(t => t.status === 'new').length;
+
+  document.getElementById('stat-total').textContent = tickets.length;
+  document.getElementById('stat-open').textContent = openCount;
+  document.getElementById('stat-resolved').textContent = resolved;
+  document.getElementById('stat-critical').textContent = critical;
+  document.getElementById('new-badge').textContent = newCount;
+
+  // Category chart
+  const cats = {};
+  tickets.forEach(t => { cats[t.category] = (cats[t.category] || 0) + 1; });
+  const sorted = Object.entries(cats).sort((a,b)=>b[1]-a[1]);
+  const max = sorted[0]?.[1] || 1;
+  const colors = ['#2563eb','#06b6d4','#10b981','#f59e0b','#8b5cf6','#ef4444'];
+  document.getElementById('category-chart').innerHTML = sorted.map(([k,v],i)=>`
+    <div class="chart-bar-row">
+      <div class="chart-bar-name">${k}</div>
+      <div class="chart-bar-track"><div class="chart-bar-fill" style="width:${(v/max*100).toFixed(0)}%;background:${colors[i%colors.length]}"></div></div>
+      <div class="chart-bar-num">${v}</div>
+    </div>`).join('');
+
+  // Donut
+  const statusCounts = { new:0, open:0, progress:0, resolved:0, closed:0 };
+  tickets.forEach(t => statusCounts[t.status]++);
+  const donutColors = { new:'#2563eb', open:'#f59e0b', progress:'#8b5cf6', resolved:'#10b981', closed:'#475569' };
+  const donutLabels = { new:'Yangi', open:'Ochiq', progress:'Jarayonda', resolved:'Hal etilgan', closed:'Yopilgan' };
+  const total = tickets.length || 1;
+  let offset = 0;
+  const r = 40; const cx = 60; const cy = 60;
+  const circ = 2 * Math.PI * r;
+  let paths = '';
+  Object.entries(statusCounts).forEach(([k,v]) => {
+    if(!v) return;
+    const pct = v / total;
+    const dash = pct * circ;
+    const gap = circ - dash;
+    paths += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${donutColors[k]}" stroke-width="16" stroke-dasharray="${dash} ${gap}" stroke-dashoffset="${-offset * circ}" style="transition:stroke-dasharray 0.6s" />`;
+    offset += pct;
+  });
+  document.getElementById('donut-svg').innerHTML = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#1e2d4d" stroke-width="16"/>${paths}<text x="${cx}" y="${cy+2}" text-anchor="middle" dominant-baseline="middle" fill="#e2e8f0" font-size="18" font-family="IBM Plex Mono,monospace" font-weight="700">${total}</text>`;
+  document.getElementById('donut-legend').innerHTML = Object.entries(statusCounts).filter(([,v])=>v>0).map(([k,v])=>`<div class="donut-legend-item"><div class="donut-legend-dot" style="background:${donutColors[k]}"></div>${donutLabels[k]}: <strong>${v}</strong></div>`).join('');
+
+  // Recent tickets
+  const recent = [...tickets].reverse().slice(0,5);
+  document.getElementById('recent-count').textContent = `${recent.length} ta`;
+  document.getElementById('recent-tickets-body').innerHTML = recent.map(t=>`
+    <tr onclick="openDetail('${t.id}')">
+      <td><span class="ticket-id">${t.id}</span></td>
+      <td><div class="ticket-subject">${t.subject}</div><div class="ticket-meta">${t.category} · ${t.channel}</div></td>
+      <td>${t.client}</td>
+      <td>${priorityBadge(t.priority)}</td>
+      <td>${statusBadge(t.status)}</td>
+      <td style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text-muted)">${t.date}</td>
+    </tr>`).join('');
+}
+
+// ═══════════════════════════════════════════════
+//  TICKETS LIST
+// ═══════════════════════════════════════════════
+let filteredTickets = [];
+function renderTickets() {
+  filterTickets();
+}
+function filterTickets() {
+  const q = (document.getElementById('search-input')?.value || '').toLowerCase();
+  const st = document.getElementById('filter-status')?.value || '';
+  const pr = document.getElementById('filter-priority')?.value || '';
+  filteredTickets = tickets.filter(t => {
+    const matchQ = !q || t.id.toLowerCase().includes(q) || t.subject.toLowerCase().includes(q) || t.client.toLowerCase().includes(q) || t.phone.includes(q);
+    const matchSt = !st || t.status === st;
+    const matchPr = !pr || t.priority === pr;
+    return matchQ && matchSt && matchPr;
+  });
+  document.getElementById('tickets-count').textContent = `${filteredTickets.length} ta`;
+  const empty = document.getElementById('empty-tickets');
+  if (filteredTickets.length === 0) {
+    document.getElementById('tickets-body').innerHTML = '';
+    empty.style.display = 'block';
+  } else {
+    empty.style.display = 'none';
+    document.getElementById('tickets-body').innerHTML = filteredTickets.map(t=>`
+      <tr onclick="openDetail('${t.id}')">
+        <td><span class="ticket-id">${t.id}</span></td>
+        <td>
+          <div class="ticket-subject">${t.subject}</div>
+          <div class="ticket-meta">${t.category} · ${t.channel}</div>
+        </td>
+        <td>${t.client}<div class="ticket-meta">${t.phone}</div></td>
+        <td style="font-size:12px;color:var(--text-secondary)">${t.assignee}</td>
+        <td>${priorityBadge(t.priority)}</td>
+        <td>${statusBadge(t.status)}</td>
+        <td style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text-muted)">${t.date}</td>
+        <td onclick="event.stopPropagation()">
+          <button class="btn btn-secondary btn-sm" onclick="openDetail('${t.id}')">Ko'rish</button>
+        </td>
+      </tr>`).join('');
+  }
+}
+
+// ═══════════════════════════════════════════════
+//  TICKET DETAIL
+// ═══════════════════════════════════════════════
+function openDetail(id) {
+  const t = tickets.find(x => x.id === id);
+  if (!t) return;
+  document.getElementById('modal-title').textContent = t.subject;
+  document.getElementById('modal-id').textContent = t.id + ' · ' + t.date;
+
+  const commentsHtml = t.comments.length ? t.comments.map(c=>`
+    <div style="padding:10px 0;border-bottom:1px solid var(--border);">
+      <div style="font-size:11px;color:var(--text-muted);margin-bottom:4px;">${c.author} · ${c.time}</div>
+      <div style="font-size:13px;color:var(--text-primary)">${c.text}</div>
+    </div>`).join('') : '<div style="color:var(--text-muted);font-size:13px;padding:10px 0;">Izohlar yo\'q</div>';
+
+  document.getElementById('modal-body').innerHTML = `
+    <div class="detail-grid">
+      <div>
+        <div class="detail-card" style="margin-bottom:16px;">
+          <div class="detail-card-head">📝 Tavsif</div>
+          <div class="detail-card-body" style="font-size:13px;color:var(--text-secondary);line-height:1.6">${t.desc}</div>
+        </div>
+        <div class="detail-card" style="margin-bottom:16px;">
+          <div class="detail-card-head">🕐 Faoliyat tarixi</div>
+          <div class="detail-card-body">
+            <ul class="timeline">
+              <li class="timeline-item">
+                <div class="timeline-dot dot-blue">📩</div>
+                <div class="timeline-content">
+                  <div class="timeline-text">Murojaat yaratildi</div>
+                  <div class="timeline-time">${t.date} · ${t.client} (${t.channel})</div>
+                </div>
+              </li>
+              ${t.assignee !== 'Tayinlanmagan' ? `
+              <li class="timeline-item">
+                <div class="timeline-dot dot-yellow">👤</div>
+                <div class="timeline-content">
+                  <div class="timeline-text">${t.assignee} ga biriktirildi</div>
+                  <div class="timeline-time">${t.date}</div>
+                </div>
+              </li>` : ''}
+              ${t.status === 'resolved' || t.status === 'closed' ? `
+              <li class="timeline-item">
+                <div class="timeline-dot dot-green">✅</div>
+                <div class="timeline-content">
+                  <div class="timeline-text">Murojaat hal etildi</div>
+                  <div class="timeline-time">Yaqinda</div>
+                </div>
+              </li>` : ''}
+            </ul>
+          </div>
+        </div>
+        <div class="detail-card">
+          <div class="detail-card-head">💬 Izohlar (${t.comments.length})</div>
+          <div class="detail-card-body">
+            ${commentsHtml}
+            <div class="comment-box">
+              <textarea class="comment-textarea" id="comment-text-${id}" placeholder="Izoh yozing..."></textarea>
+              <div style="display:flex;gap:8px;justify-content:space-between;align-items:center;">
+                <select class="filter-select" id="comment-status-${id}">
+                  <option value="">Holatni o'zgartirmaslik</option>
+                  <option value="open">→ Ochiq</option>
+                  <option value="progress">→ Jarayonda</option>
+                  <option value="resolved">→ Hal etilgan</option>
+                  <option value="closed">→ Yopilgan</option>
+                </select>
+                <button class="btn btn-primary btn-sm" onclick="addComment('${id}')">Yuborish</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="detail-card" style="margin-bottom:12px;">
+          <div class="detail-card-head">ℹ️ Ma'lumotlar</div>
+          <div class="detail-card-body">
+            <div class="info-row"><span class="info-key">Holat</span><span class="info-val">${statusBadge(t.status)}</span></div>
+            <div class="info-row"><span class="info-key">Ustuvorlik</span><span class="info-val">${priorityBadge(t.priority)}</span></div>
+            <div class="info-row"><span class="info-key">Toifa</span><span class="info-val">${t.category}</span></div>
+            <div class="info-row"><span class="info-key">Kanal</span><span class="info-val">${t.channel}</span></div>
+            <div class="info-row"><span class="info-key">Mas'ul</span><span class="info-val">${t.assignee}</span></div>
+          </div>
+        </div>
+        <div class="detail-card" style="margin-bottom:12px;">
+          <div class="detail-card-head">👤 Abonent</div>
+          <div class="detail-card-body">
+            <div class="info-row"><span class="info-key">Ism</span><span class="info-val">${t.client}</span></div>
+            <div class="info-row"><span class="info-key">Telefon</span><span class="info-val" style="font-family:'IBM Plex Mono',monospace;font-size:12px">${t.phone}</span></div>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          ${t.status !== 'resolved' && t.status !== 'closed' ? `<button class="btn btn-primary" onclick="updateStatus('${t.id}','resolved')">✅ Hal etilgan deb belgilash</button>` : ''}
+          ${t.status !== 'closed' ? `<button class="btn btn-secondary" onclick="updateStatus('${t.id}','closed')">🔒 Yopish</button>` : ''}
+          <button class="btn btn-secondary" onclick="updateStatus('${t.id}','progress')">🔄 Jarayoniga qaytarish</button>
+        </div>
+      </div>
+    </div>
+  `;
+  document.getElementById('modal-detail').classList.add('open');
+}
+
+function addComment(id) {
+  const t = tickets.find(x => x.id === id);
+  const text = document.getElementById(`comment-text-${id}`)?.value?.trim();
+  const newStatus = document.getElementById(`comment-status-${id}`)?.value;
+  if (!text) { showToast('Izoh bo\'sh bo\'lmasligi kerak','error'); return; }
+  const now = new Date();
+  t.comments.push({ author:'Alisher Jo\'rayev', time: now.toLocaleString('uz'), text });
+  if (newStatus) t.status = newStatus;
+  closeModal('modal-detail');
+  showToast('Izoh qo\'shildi ✅', 'success');
+  renderDashboard();
+  renderTickets();
+}
+
+function updateStatus(id, status) {
+  const t = tickets.find(x => x.id === id);
+  if (t) {
+    t.status = status;
+    closeModal('modal-detail');
+    const labels = { open:'Ochiq', progress:'Jarayonda', resolved:'Hal etilgan', closed:'Yopilgan' };
+    showToast(`Holat: ${labels[status] || status} ✅`, 'success');
+    renderDashboard();
+    renderTickets();
+  }
+}
+
+// ═══════════════════════════════════════════════
+//  CREATE TICKET
+// ═══════════════════════════════════════════════
+function clearForm() {
+  ['f-phone','f-name','f-subject','f-description'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+}
+
+function createTicket() {
+  const phone = document.getElementById('f-phone').value.trim();
+  const name = document.getElementById('f-name').value.trim();
+  const subject = document.getElementById('f-subject').value.trim();
+  const category = document.getElementById('f-category').value;
+  const priority = document.getElementById('f-priority').value;
+  const channel = document.getElementById('f-channel').value;
+  const assignee = document.getElementById('f-assignee').value;
+  const desc = document.getElementById('f-description').value.trim();
+
+  if (!phone || !name || !subject || !category || !desc) {
+    showToast('Barcha majburiy maydonlarni to\'ldiring!', 'error');
+    return;
+  }
+
+  const id = `#TKT-${String(nextId++).padStart(3,'0')}`;
+  const now = new Date();
+  const dateStr = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+
+  tickets.unshift({ id, subject, category, client: name, phone, assignee, priority, status: 'new', channel, date: dateStr, desc, comments: [] });
+
+  // Add client if new
+  if (!clients.find(c => c.phone === phone)) {
+    clients.push({ id: `C-${String(clients.length+1).padStart(3,'0')}`, name, phone, email:'—', service:'—', tickets:1, active:true });
+  } else {
+    const cl = clients.find(c => c.phone === phone);
+    if (cl) cl.tickets++;
+  }
+
+  showToast(`Murojaat yaratildi: ${id} ✅`, 'success');
+  navigate('tickets');
+}
+
+// ═══════════════════════════════════════════════
+//  CLIENTS
+// ═══════════════════════════════════════════════
+function renderClients(filter='') {
+  const list = filter ? clients.filter(c => c.name.toLowerCase().includes(filter) || c.phone.includes(filter)) : clients;
+  document.getElementById('clients-count').textContent = `${list.length} ta`;
+  document.getElementById('clients-body').innerHTML = list.map(c=>`
+    <tr>
+      <td><span class="ticket-id">${c.id}</span></td>
+      <td style="font-weight:500;color:var(--text-primary)">${c.name}</td>
+      <td style="font-family:'IBM Plex Mono',monospace;font-size:12px">${c.phone}</td>
+      <td style="font-size:12px;color:var(--text-muted)">${c.email}</td>
+      <td><span style="font-size:12px;color:var(--accent-cyan)">${c.service}</span></td>
+      <td><span class="badge ${c.tickets > 2 ? 'open' : 'resolved'}"><span class="badge-dot"></span>${c.tickets} ta</span></td>
+      <td>${c.active ? '<span class="badge resolved"><span class="badge-dot"></span>Faol</span>' : '<span class="badge closed"><span class="badge-dot"></span>Nofaol</span>'}</td>
+    </tr>`).join('');
+}
+function filterClients(q) { renderClients(q.toLowerCase()); }
+
+// ═══════════════════════════════════════════════
+//  STAFF
+// ═══════════════════════════════════════════════
+function renderStaff() {
+  document.getElementById('staff-body').innerHTML = staff.map(s=>`
+    <tr>
+      <td>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div class="avatar" style="font-size:11px">${s.name.split(' ').map(n=>n[0]).join('')}</div>
+          <span style="font-weight:500;color:var(--text-primary)">${s.name}</span>
+        </div>
+      </td>
+      <td style="font-size:12px;color:var(--text-muted)">${s.role}</td>
+      <td><span class="badge open"><span class="badge-dot"></span>${s.open}</span></td>
+      <td><span style="font-family:'IBM Plex Mono',monospace;font-size:13px;color:var(--accent-green)">${s.done}</span></td>
+      <td>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div style="flex:1;height:6px;background:var(--bg-secondary);border-radius:3px;overflow:hidden;">
+            <div style="width:${s.eff}%;height:100%;background:linear-gradient(90deg,var(--accent-blue),var(--accent-cyan));border-radius:3px;"></div>
+          </div>
+          <span style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text-muted)">${s.eff}%</span>
+        </div>
+      </td>
+      <td><span class="badge resolved"><span class="badge-dot"></span>Online</span></td>
+    </tr>`).join('');
+}
+
+// ═══════════════════════════════════════════════
+//  REPORTS
+// ═══════════════════════════════════════════════
+function renderReports() {
+  const months = ['Okt','Nov','Dec','Jan','Feb'];
+  const counts = [32, 45, 41, 58, tickets.length];
+  const maxM = Math.max(...counts);
+  const mColors = ['#2563eb','#06b6d4','#10b981','#8b5cf6','#f59e0b'];
+  document.getElementById('monthly-chart').innerHTML = months.map((m,i)=>`
+    <div class="chart-bar-row">
+      <div class="chart-bar-name">${m} 2025/26</div>
+      <div class="chart-bar-track"><div class="chart-bar-fill" style="width:${(counts[i]/maxM*100).toFixed(0)}%;background:${mColors[i]}"></div></div>
+      <div class="chart-bar-num">${counts[i]}</div>
+    </div>`).join('');
+
+  const maxS = Math.max(...staff.map(s=>s.done));
+  document.getElementById('staff-chart').innerHTML = staff.map((s,i)=>`
+    <div class="chart-bar-row">
+      <div class="chart-bar-name">${s.name.split(' ')[0]}</div>
+      <div class="chart-bar-track"><div class="chart-bar-fill" style="width:${(s.done/maxS*100).toFixed(0)}%;background:${mColors[i]}"></div></div>
+      <div class="chart-bar-num">${s.done}</div>
+    </div>`).join('');
+}
+
+// ═══════════════════════════════════════════════
+//  MODAL
+// ═══════════════════════════════════════════════
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.getElementById('modal-detail').addEventListener('click', function(e) {
+  if (e.target === this) closeModal('modal-detail');
+});
+
+// ═══════════════════════════════════════════════
+//  TOAST
+// ═══════════════════════════════════════════════
+function showToast(msg, type='info') {
+  const wrap = document.getElementById('toast-wrap');
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  const icons = { success:'✅', info:'ℹ️', error:'❌' };
+  t.innerHTML = `<span>${icons[type]||'ℹ️'}</span><span>${msg}</span>`;
+  wrap.appendChild(t);
+  setTimeout(() => t.remove(), 3500);
+}
+
+// ═══════════════════════════════════════════════
+//  REFRESH SIMULATION
+// ═══════════════════════════════════════════════
+function refreshData() {
+  showToast('Ma\'lumotlar yangilandi 🔄', 'info');
+  renderDashboard();
+}
+
+// ─── INIT ───
+// renderDashboard(); // This will be called after login
+</script>
+</body>
+</html>
